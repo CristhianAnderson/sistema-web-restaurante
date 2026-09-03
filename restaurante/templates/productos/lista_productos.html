@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+    .title-accent {
+        color: var(--mirage);
+        border-left: 5px solid var(--blaze-orange);
+        padding-left: 15px;
+        font-weight: 700;
+    }
+
+    .btn-orange {
+        background-color: var(--blaze-orange);
+        color: white;
+        border: none;
+        transition: 0.3s;
+    }
+
+    .btn-orange:hover {
+        background-color: #e04a00;
+        color: white;
+    }
+
+    .btn-sea {
+        background-color: var(--deep-sea-green);
+        color: white;
+        border: none;
+    }
+
+    .btn-sea:hover {
+        background-color: #053a3e;
+        color: white;
+    }
+
+    .custom-table thead {
+        background-color: var(--mirage);
+        color: white;
+    }
+
+    .table-container {
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+    .price-badge {
+        font-weight: 700;
+        color: var(--deep-sea-green);
+    }
+
+    .badge-active {
+        background-color: rgba(25, 135, 84, 0.1);
+        color: #198754;
+        border: 1px solid #198754;
+    }
+
+    .badge-inactive {
+        background-color: rgba(108, 117, 125, 0.1);
+        color: #6c757d;
+        border: 1px solid #6c757d;
+    }
+</style>
+
+<div class="row align-items-center mb-4">
+    <div class="col-md-6">
+        <h1 class="title-accent m-0">Catálogo de Productos</h1>
+    </div>
+    <div class="col-md-6 text-md-end mt-3 mt-md-0">
+       
+        <a href="{% url 'crear_producto' %}" class="btn btn-orange px-4 shadow-sm">
+            <i class="bi bi-plus-lg"></i> Nuevo Producto
+        </a>
+    </div>
+</div>
+
+<div class="table-responsive table-container">
+    <table class="table table-hover align-middle bg-white mb-0">
+        <thead>
+            <tr>
+                <th class="ps-4">ID</th>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th>Precio</th>
+                <th class="text-center">Estado</th>
+                <th class="text-end pe-4">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for prod in productos %}
+            <tr>
+                <td class="ps-4 text-muted">#{{ prod.id }}</td>
+                <td>
+                    <span class="fw-bold text-dark">{{ prod.nombre }}</span>
+                </td>
+                <td>
+                    <span class="badge bg-light text-dark border">{{ prod.categoria.nombre }}</span>
+                </td>
+                <td>
+                    <span class="price-badge">{{ prod.precio }} Bs.</span>
+                </td>
+                <td class="text-center">
+                    {% if prod.activo %}
+                        <span class="badge badge-active rounded-pill px-3">Activo</span>
+                    {% else %}
+                        <span class="badge badge-inactive rounded-pill px-3">Inactivo</span>
+                    {% endif %}
+                </td>
+                <td class="text-end pe-4">
+                    <div class="btn-group shadow-sm">
+                        <a href="{% url 'editar_producto' prod.pk %}" class="btn btn-sm btn-dark" title="Editar">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <a href="{% url 'eliminar_producto' prod.pk %}" class="btn btn-sm btn-danger" title="Eliminar">
+                            <i class="bi bi-trash"></i>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="text-center py-5">
+                    <i class="bi bi-box-seam fs-1 d-block text-muted mb-2"></i>
+                    <p class="text-muted">Aún no tienes productos registrados.</p>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<br><br>
+
+{% endblock %}

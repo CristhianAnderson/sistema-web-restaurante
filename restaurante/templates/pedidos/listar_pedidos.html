@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+    /* Estilos personalizados */
+    .title-accent {
+        color: var(--mirage);
+        border-left: 5px solid var(--blaze-orange);
+        padding-left: 15px;
+        font-weight: 700;
+    }
+
+    .custom-table thead {
+        background-color: var(--deep-sea-green);
+        color: white;
+    }
+
+    .custom-table {
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+
+    .btn-filter {
+        background-color: var(--deep-sea-green);
+        color: white;
+        border: none;
+    }
+
+    .btn-filter:hover {
+        background-color: #053a3e;
+        color: white;
+    }
+
+    .btn-orange {
+        background-color: var(--blaze-orange);
+        color: white;
+    }
+
+    /* Estilo para los Badges */
+    .badge-mesa { background-color: var(--deep-sea-green); }
+    .badge-llevar { background-color: var(--mirage); }
+    
+    /* Ganancia Total Box */
+    .total-box {
+        background-color: var(--wild-sand);
+        border-left: 4px solid var(--deep-sea-green);
+        padding: 20px;
+        border-radius: 4px;
+    }
+
+    .price-text {
+        color: var(--blaze-orange);
+        font-weight: 800;
+    }
+
+    .filter-label {
+        font-size: 0.75rem;
+        font-weight: bold;
+        color: var(--deep-sea-green);
+        text-transform: uppercase;
+        margin-bottom: 2px;
+        display: block;
+    }
+</style>
+
+<div class="row align-items-center mb-4">
+    <div class="col-md-6">
+        <h1 class="title-accent m-0">Gestión de Pedidos</h1>
+    </div>
+    <div class="col-md-6 text-md-end mt-3 mt-md-0">
+        <a href="{% url 'crear_pedido' %}" class="btn btn-orange px-4 shadow-sm">
+            <i class="bi bi-plus-lg"></i> Nuevo Pedido
+        </a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body bg-light">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-auto">
+                <span class="filter-label">Rápido</span>
+                <a href="?hoy=true" class="btn {% if es_hoy %}btn-orange{% else %}btn-outline-dark{% endif %} w-100">
+                    <i class="bi bi-calendar-event"></i> Hoy
+                </a>
+            </div>
+
+            <div class="col-md-2">
+                <span class="filter-label">Desde</span>
+                <input type="date" name="desde" value="{{ fecha_desde }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-2">
+                <span class="filter-label">Hasta</span>
+                <input type="date" name="hasta" value="{{ fecha_hasta }}" class="form-control form-control-sm">
+            </div>
+
+            <div class="col-md-2">
+                <span class="filter-label">Tipo</span>
+                <select name="tipo" class="form-select form-select-sm">
+                    <option value="TODOS">Todos</option>
+                    {% for val, label in tipos_choices %}
+                        <option value="{{ val }}" {% if tipo_seleccionado == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <span class="filter-label">Estado</span>
+                <select name="estado" class="form-select form-select-sm">
+                    <option value="TODOS">Todos</option>
+                    {% for val, label in estados_choices %}
+                        <option value="{{ val }}" {% if estado_seleccionado == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-auto">
+                <div class="d-flex gap-1">
+                    <button type="submit" class="btn btn-filter btn-sm px-3" title="Aplicar Filtros">
+                        <i class="bi bi-search"></i>
+                    </button>
+                    <a href="{% url 'lista_pedidos' %}" class="btn btn-outline-secondary btn-sm" title="Limpiar">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="table-responsive custom-table">
+    <table class="table table-hover align-middle bg-white mb-0">
+        <thead>
+            <tr>
+                <th class="py-3">ID</th>
+                <th class="py-3">Fecha</th>
+                <th class="py-3">Mesa / Tipo</th>
+                <th class="py-3">Cliente</th>
+                <th class="py-3 text-center">Estado</th>
+                <th class="py-3">Total</th>
+                <th class="py-3 text-center">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pedido in pedidos %}
+            <tr>
+                <td class="fw-bold">#{{ pedido.id }}</td>
+                <td class="text-muted small">{{ pedido.fecha|date:"d/m/Y H:i" }}</td>
+                <td>
+                    {% if pedido.mesa %}
+                        <span class="badge badge-mesa"><i class="bi bi-tablet-landscape me-1"></i> Mesa {{ pedido.mesa }}</span>
+                    {% else %}
+                        <span class="badge badge-llevar"><i class="bi bi-bag-check me-1"></i> Para llevar</span>
+                    {% endif %}
+                </td>
+                <td>{{ pedido.cliente_nombre|default:"Consumidor Final" }}</td>
+                <td class="text-center">
+                    {% if pedido.estado == "PENDIENTE" %}
+                        <span class="badge rounded-pill bg-warning text-dark px-3">Pendiente</span>
+                    {% elif pedido.estado == "PREPARANDO" %}
+                        <span class="badge rounded-pill bg-info text-dark px-3">Preparando</span>
+                    {% elif pedido.estado == "ENTREGADO" %}
+                        <span class="badge rounded-pill bg-success px-3">Entregado</span>
+                    {% else %}
+                        <span class="badge rounded-pill bg-danger px-3">Cancelado</span>
+                    {% endif %}
+                </td>
+                <td class="fw-bold text-dark">Bs. {{ pedido.total }}</td>
+                <td class="text-center">
+                    <div class="btn-group shadow-sm">
+                        <a href="{% url 'detalle_pedido' pedido.id %}" 
+   class="btn btn-sm btn-dark btn-ver-detalle" 
+   data-id="{{ pedido.id }}"
+   data-bs-toggle="modal" 
+   data-bs-target="#modalDetalle">
+    <i class="bi bi-eye"></i>
+</a>
+                        
+                        {% if pedido.estado != "ENTREGADO" and pedido.estado != "CANCELADO" %}
+<div class="btn-group">
+    <button type="button" 
+            class="btn btn-sm btn-success btn-confirmar" 
+            data-bs-toggle="modal" 
+            data-bs-target="#modalConfirmacion"
+            data-url="{% url 'cambiar_estado_pedido' pedido.id %}"
+            data-estado="ENTREGADO"
+            data-mensaje="¿Está seguro de marcar el pedido #{{ pedido.id }} como ENTREGADO?"
+            title="Marcar como Entregado">
+        <i class="bi bi-check-lg"></i>
+    </button>
+
+    <button type="button" 
+            class="btn btn-sm btn-danger btn-confirmar" 
+            data-bs-toggle="modal" 
+            data-bs-target="#modalConfirmacion"
+            data-url="{% url 'cambiar_estado_pedido' pedido.id %}"
+            data-estado="CANCELADO"
+            data-mensaje="¿Está seguro de ANULAR el pedido #{{ pedido.id }}? Esta acción no se puede deshacer."
+            title="Anular Pedido">
+        <i class="bi bi-x-lg"></i>
+    </button>
+</div>
+{% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" class="text-center py-5 text-muted">
+                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                    No hay pedidos registrados con el filtro actual.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if total_registros > 0 %}
+<div class="mt-4 row justify-content-end">
+    <div class="col-md-4 col-lg-5">
+        <div class="total-box d-flex justify-content-between align-items-center shadow-sm">
+            <span class="fw-bold text-uppercase small" style="color: var(--deep-sea-green);">Ganancia Total Filtrada:</span>
+            <span class="fs-4 price-text">Bs. {{ ganancia_total|default:"0.00"|floatformat:2 }}</span>
+        </div>
+    </div>
+</div>
+{% endif %}
+<div class="modal fade" id="modalDetalle" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header text-white" style="background-color: var(--mirage);">
+                <h5 class="modal-title fw-bold" id="modalTitulo">Detalle de Pedido</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="modalBodyContent">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="modalConfirmacion" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold" style="color: var(--mirage);">Confirmar Acción</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p id="textoConfirmacion" class="fs-5 text-center mb-0"></p>
+            </div>
+            <div class="modal-footer border-0 bg-light d-flex justify-content-center">
+                <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">No, cancelar</button>
+                
+                <form id="formConfirmar" method="post" action="">
+                    {% csrf_token %}
+                    <input type="hidden" name="nuevo_estado" id="inputEstado" value="">
+                    <button type="submit" class="btn btn-orange px-4 text-white">Sí, confirmar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const modalConfirmacion = document.getElementById('modalConfirmacion');
+    const formConfirmar = document.getElementById('formConfirmar');
+    const inputEstado = document.getElementById('inputEstado');
+    const textoConfirmacion = document.getElementById('textoConfirmacion');
+
+    // Escuchamos el evento de apertura del modal
+    modalConfirmacion.addEventListener('show.bs.modal', function (event) {
+        // Botón que disparó el modal
+        const button = event.relatedTarget;
+        
+        // Extraemos la información de los atributos data-*
+        const url = button.getAttribute('data-url');
+        const estado = button.getAttribute('data-estado');
+        const mensaje = button.getAttribute('data-mensaje');
+
+        // Actualizamos el modal
+        formConfirmar.setAttribute('action', url);
+        inputEstado.value = estado;
+        textoConfirmacion.textContent = mensaje;
+
+        // Cambiamos el color del botón de confirmación según la acción
+        const btnSubmit = formConfirmar.querySelector('button[type="submit"]');
+        if (estado === 'CANCELADO') {
+            btnSubmit.className = 'btn btn-danger px-4';
+        } else {
+            btnSubmit.className = 'btn btn-success px-4';
+        }
+    });
+});
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const modalBody = document.getElementById('modalBodyContent');
+        const modalTitulo = document.getElementById('modalTitulo');
+
+        // Escuchamos clicks en los botones de "Ver"
+        document.querySelectorAll('.btn-ver-detalle').forEach(button => {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+                const url = this.getAttribute('href');
+                const pedidoId = this.dataset.id;
+                
+                modalTitulo.innerText = `Detalle de Pedido #${pedidoId}`;
+                modalBody.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-warning"></div></div>';
+
+                fetch(url, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                .then(response => response.text())
+                .then(html => {
+                    modalBody.innerHTML = html;
+                })
+                .catch(err => {
+                    modalBody.innerHTML = '<p class="text-danger text-center">Error al cargar el detalle.</p>';
+                });
+            });
+        });
+    });
+</script>
+<br><br>
+{% endblock %}

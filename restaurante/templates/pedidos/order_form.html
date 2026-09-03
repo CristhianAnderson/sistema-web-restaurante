@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+    :root {
+        --mirage: #16232A;
+        --blaze-orange: #FF5B04;
+        --deep-sea-green: #075056;
+        --wild-sand: #E4EEF0;
+    }
+
+    .title-accent {
+        color: var(--mirage);
+        border-left: 5px solid var(--blaze-orange);
+        padding-left: 15px;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+    }
+
+    .card-header-custom {
+        background-color: var(--wild-sand);
+        border-bottom: 2px solid var(--deep-sea-green);
+        color: var(--mirage);
+        font-weight: bold;
+    }
+
+    .form-label {
+        color: var(--deep-sea-green);
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--blaze-orange);
+        box-shadow: 0 0 0 0.25rem rgba(255, 91, 4, 0.25);
+    }
+
+    .table-custom thead {
+        background-color: var(--mirage);
+        color: white;
+    }
+
+    .subtotal-cell {
+        font-weight: 700;
+        color: var(--deep-sea-green);
+    }
+
+    #total-general {
+        font-size: 1.5rem;
+        color: var(--blaze-orange);
+    }
+
+    .btn-add {
+        background-color: var(--deep-sea-green);
+        color: white;
+        transition: 0.3s;
+    }
+
+    .btn-add:hover {
+        background-color: var(--mirage);
+        color: white;
+    }
+
+    .btn-finish {
+        background-color: var(--blaze-orange);
+        border: none;
+        padding: 10px 25px;
+        font-weight: bold;
+    }
+
+    .btn-finish:hover {
+        background-color: #e04a00;
+    }
+
+    /* Estilo para el checkbox de eliminar */
+    .btn-check-delete:checked + .btn-outline-danger {
+        background-color: #dc3545;
+        color: white;
+    }
+</style>
+
+<h1 class="title-accent">Registrar Nuevo Pedido</h1>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-info-circle me-2"></i> {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<form method="post" novalidate id="pedido-form">
+    {% csrf_token %}
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header card-header-custom">
+            <i class="bi bi-info-square me-2"></i> Datos del Pedido
+        </div>
+        <div class="card-body bg-white">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">{{ form.tipo.label }}</label>
+                    {{ form.tipo }}
+                    {% if form.tipo.errors %}<div class="text-danger small">{{ form.tipo.errors }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">{{ form.estado.label }}</label>
+                    {{ form.estado }}
+                    {% if form.estado.errors %}<div class="text-danger small">{{ form.estado.errors }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">{{ form.mesa.label }}</label>
+                    {{ form.mesa }}
+                    {% if form.mesa.errors %}<div class="text-danger small">{{ form.mesa.errors }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">{{ form.cliente_nombre.label }}</label>
+                    {{ form.cliente_nombre }}
+                    {% if form.cliente_nombre.errors %}<div class="text-danger small">{{ form.cliente_nombre.errors }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header card-header-custom d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-cart4 me-2"></i> Detalles de la Comanda</span>
+            <span class="badge bg-secondary text-white fw-normal">Mínimo 1 producto</span>
+        </div>
+        <div class="card-body p-0">
+            {{ formset.management_form }}
+            {% if formset.non_form_errors %}
+                <div class="alert alert-danger m-3">{{ formset.non_form_errors }}</div>
+            {% endif %}
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 table-custom" id="detalles-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 40%;" class="ps-4">Producto</th>
+                            <th style="width: 15%;">Cantidad</th>
+                            <th style="width: 15%;">Precio Unit.</th>
+                            <th style="width: 15%;">Subtotal</th>
+                            <th style="width: 15%;" class="text-center">Quitar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="detalles-tbody">
+                        {% for form in formset %}
+                        <tr class="detalle-row" data-form-index="{{ forloop.counter0 }}">
+                            <td class="ps-4">
+                                {{ form.id }}
+                                <select name="{{ form.producto.html_name }}" class="form-select producto-select">
+                                    <option value="">Seleccione un producto...</option>
+                                    {% for p in productos %}
+                                        <option value="{{ p.id }}" data-precio="{{ p.precio }}"
+                                            {% if form.producto.value|stringformat:"s" == p.id|stringformat:"s" %}selected{% endif %}>
+                                            {{ p.nombre }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </td>
+                            <td>{{ form.cantidad }}</td>
+                            <td>{{ form.precio_unitario }}</td>
+                            <td class="subtotal-cell">Bs. 0.00</td>
+                            <td class="text-center">
+                                <div class="form-check d-flex justify-content-center">
+                                    {{ form.DELETE }}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer bg-light d-flex justify-content-between align-items-center p-3">
+            <button type="button" class="btn btn-add" id="add-product">
+                <i class="bi bi-plus-circle me-1"></i> Añadir Línea
+            </button>
+            <div class="text-end">
+                <span class="text-muted me-2">TOTAL A PAGAR:</span>
+                <span id="total-general" class="fw-bold">Bs. 0.00</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-3 mb-5">
+        <button type="submit" class="btn btn-primary btn-finish shadow">
+            <i class="bi bi-check2-all me-1"></i> GUARDAR PEDIDO
+        </button>
+        <a href="{% url 'lista_pedidos' %}" class="btn btn-outline-secondary px-4">
+            Volver al listado
+        </a>
+    </div>
+</form>
+
+<table style="display:none">
+    <tbody>
+        <tr id="empty-row" class="detalle-row">
+            <td class="ps-4">
+                <input type="hidden" name="{{ formset.prefix }}-__prefix__-id">
+                <select name="{{ formset.prefix }}-__prefix__-producto" class="form-select producto-select">
+                    <option value="">Seleccione un producto...</option>
+                    {% for p in productos %}
+                        <option value="{{ p.id }}" data-precio="{{ p.precio }}">{{ p.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </td>
+            <td><input type="number" name="{{ formset.prefix }}-__prefix__-cantidad" class="form-control" min="1" value="1"></td>
+            <td><input type="number" name="{{ formset.prefix }}-__prefix__-precio_unitario" class="form-control" step="0.01" value="0"></td>
+            <td class="subtotal-cell">Bs. 0.00</td>
+            <td class="text-center"><input type="checkbox" name="{{ formset.prefix }}-__prefix__-DELETE" class="form-check-input"></td>
+        </tr>
+    </tbody>
+</table>
+
+
+
+<script>
+
+
+function parseFloatSafe(v){
+  v = String(v ?? '').replace(',', '.');
+  var n = parseFloat(v);
+  return isNaN(n) ? 0 : n;
+}
+
+function actualizarSubtotal(row){
+  var cantidadInput = row.querySelector('[name$="-cantidad"]');
+  var precioInput = row.querySelector('[name$="-precio_unitario"]');
+  if(!cantidadInput || !precioInput) return;
+  var cantidad = parseFloatSafe(cantidadInput.value);
+  var precio = parseFloatSafe(precioInput.value);
+  var subtotal = cantidad * precio;
+  var cell = row.querySelector('.subtotal-cell');
+  if(cell) cell.textContent = 'Bs' + subtotal.toFixed(2);
+  actualizarTotal();
+}
+
+function actualizarTotal(){
+  var total = 0;
+  document.querySelectorAll('.detalle-row').forEach(function(row){
+    if(row.id === 'empty-row') return;
+    var deleteCheckbox = row.querySelector('[name$="-DELETE"]');
+    if(deleteCheckbox && deleteCheckbox.checked) return;
+    var cantidadInput = row.querySelector('[name$="-cantidad"]');
+    var precioInput = row.querySelector('[name$="-precio_unitario"]');
+    if(!cantidadInput || !precioInput) return;
+    total += parseFloatSafe(cantidadInput.value) * parseFloatSafe(precioInput.value);
+  });
+  var totalEl = document.getElementById('total-general');
+  if(totalEl) totalEl.textContent = 'Bs' + total.toFixed(2);
+}
+
+function getManagementInputs() {
+  var prefix = "{{ formset.prefix }}";
+  return {
+    prefix: prefix,
+    TOTAL_FORMS: document.querySelector('input[name="'+prefix+'-TOTAL_FORMS"]'),
+    INITIAL_FORMS: document.querySelector('input[name="'+prefix+'-INITIAL_FORMS"]'),
+    MIN_NUM_FORMS: document.querySelector('input[name="'+prefix+'-MIN_NUM_FORMS"]'),
+    MAX_NUM_FORMS: document.querySelector('input[name="'+prefix+'-MAX_NUM_FORMS"]')
+  };
+}
+
+document.getElementById('add-product').addEventListener('click', function(){
+  const mg = getManagementInputs();
+  if(!mg.TOTAL_FORMS) {
+    alert('Error: no se encontró TOTAL_FORMS en el formulario.');
+    return;
+  }
+
+  const emptyRow = document.querySelector('#empty-row');
+  const tbody = document.getElementById('detalles-tbody');
+  if(!emptyRow || !tbody) return;
+
+  let formIndex = parseInt(mg.TOTAL_FORMS.value, 10);
+  const newRow = emptyRow.cloneNode(true);
+
+  newRow.removeAttribute('id');
+  newRow.classList.add('detalle-row');
+  newRow.setAttribute('data-form-index', formIndex);
+
+  newRow.querySelectorAll('input, select').forEach(function(el){
+    if(el.name) el.name = el.name.replace(/__prefix__/g, formIndex);
+    if(el.id) el.id = el.id.replace(/__prefix__/g, formIndex);
+
+    if(el.tagName === 'INPUT' && el.type !== 'hidden' && el.type !== 'checkbox') {
+      if(el.name.includes('-cantidad')) el.value = '1';
+      else if(el.name.includes('-precio_unitario')) el.value = '0';
+      else el.value = '';
+    }
+    if(el.tagName === 'INPUT' && el.type === 'checkbox') el.checked = false;
+    if(el.tagName === 'SELECT') el.selectedIndex = 0;
+  });
+
+  tbody.appendChild(newRow);
+  mg.TOTAL_FORMS.value = formIndex + 1;
+  actualizarSubtotal(newRow);
+});
+
+document.addEventListener('input', function(e){
+  if(e.target.matches('[name$="-cantidad"], [name$="-precio_unitario"]')){
+    var row = e.target.closest('.detalle-row');
+    if(row && row.id !== 'empty-row') actualizarSubtotal(row);
+  }
+});
+
+document.addEventListener('change', function(e){
+  if(e.target.matches('[name$="-producto"]')){
+    var sel = e.target;
+    var selectedOption = sel.options[sel.selectedIndex];
+    var precio = selectedOption ? selectedOption.dataset.precio : null;
+    if(precio){
+      var row = sel.closest('.detalle-row');
+      if(row && row.id !== 'empty-row'){
+        var precioInput = row.querySelector('[name$="-precio_unitario"]');
+        if(precioInput) {
+          precioInput.value = precio;
+          actualizarSubtotal(row);
+        }
+      }
+    }
+  }
+  if(e.target.matches('[name$="-DELETE"]')){
+    actualizarTotal();
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function(){
+  document.querySelectorAll('.detalle-row').forEach(function(row){
+    if(row.id !== 'empty-row') actualizarSubtotal(row);
+  });
+});
+
+document.getElementById('pedido-form').addEventListener('submit', function(){
+  const mg = getManagementInputs();
+  if(!mg.TOTAL_FORMS) return;
+
+  var filas = Array.from(document.querySelectorAll('.detalle-row')).filter(function(r){ return r.id !== 'empty-row'; });
+
+  filas.forEach(function(row, idx){
+    row.setAttribute('data-form-index', idx);
+    row.querySelectorAll('input, select').forEach(function(el){
+      if(el.name) el.name = el.name.replace(/(\d+|__prefix__)/g, idx);
+      if(el.id) el.id = el.id.replace(/(\d+|__prefix__)/g, idx);
+    });
+  });
+
+  mg.TOTAL_FORMS.value = filas.length;
+});
+</script>
+{% endblock %}
