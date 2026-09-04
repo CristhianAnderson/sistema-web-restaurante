@@ -4,7 +4,7 @@ Sistema de gestión para restaurantes desarrollado con Django.
 
 ---
 
-##  Instalación y configuración (Windows)
+##  Instalación y configuración (Ejecutar uno por uno)
 
 ### Paso 1: Clonar el repositorio y crear entorno virtual
 
@@ -27,6 +27,7 @@ venv\Scripts\activate
 ```bash
 # Instalar dependencias
 pip install -r requirements.txt
+pip install xhtml2pdf   
 
 # Crear la base de datos
 python manage.py migrate
