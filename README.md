@@ -41,8 +41,9 @@ python manage.py runserver
 
 ### Paso 4: Abrir el proyecto
 
-Ve a tu navegador y te aparecera un enlace similar a este:
+Una vez ejecutado, te aparecerá un enlace similar a este:
 
 ```
 http://127.0.0.1:8000/
 ```
+Copia y pega el enlace que te sale en la terminal del VS Code.
