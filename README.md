@@ -8,7 +8,7 @@ Sistema de gestión para restaurantes desarrollado con Django.
 
 ### Paso 1: Clonar el repositorio y crear entorno virtual
 
-Abre la terminal (PowerShell o CMD) y ejecuta:
+Abre la terminal (PowerShell o CMD del VS Code) y ejecuta:
 
 ```bash
 # Clonar el repositorio
