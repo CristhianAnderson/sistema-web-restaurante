@@ -46,4 +46,4 @@ Una vez ejecutado, te aparecerá un enlace similar a este:
 ```
 http://127.0.0.1:8000/
 ```
-Copia y pega el enlace que te sale en la terminal del VS Code.
+Copia el enlace que te sale en la terminal del VS Code, y pegalo en un navegador.
