@@ -1,6 +1,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.db import transaction
+from django.core.exceptions import ValidationError
+from .negocio.menu import ConsultaMenu, FiltrosMenu, SeleccionPlatos
 from django.contrib import messages
 
 from .models import Pedido, Producto
@@ -8,6 +10,47 @@ from .forms import PedidoForm, DetallePedidoFormSet
 
 from .models import Categoria, Producto
 from .forms import CategoriaForm, ProductoForm
+
+# ----- Consulta de menú (SDGS-11 + negocio SDGS-14) -----
+from urllib.parse import urlencode
+
+
+def consultar_menu(request):
+    """Presentación del catálogo; reglas y filtros centralizados en ConsultaMenu."""
+    filtros = FiltrosMenu.desde_parametros(request.GET)
+    categorias = list(ConsultaMenu.categorias())
+    productos, resumen = ConsultaMenu.consultar(filtros)
+    cantidad_resultados = productos.count()
+
+    ruta = reverse('consultar_menu')
+
+    def url_categoria(pk):
+        params = {}
+        if filtros.busqueda:
+            params['q'] = filtros.busqueda
+        if pk is not None:
+            params['categoria'] = str(pk)
+        if filtros.disponibilidad != 'todos':
+            params['disponibilidad'] = filtros.disponibilidad
+        return ruta + ('?' + urlencode(params) if params else '')
+
+    enlaces_categorias = [
+        {'nombre': 'Todas las categorías', 'url': url_categoria(None), 'seleccionada': not filtros.categoria_id}
+    ] + [
+        {'nombre': c.nombre, 'url': url_categoria(c.pk), 'seleccionada': str(c.pk) == filtros.categoria_id}
+        for c in categorias
+    ]
+
+    return render(request, 'menu/consultar_menu.html', {
+        'productos': productos,
+        'categorias': categorias,
+        'enlaces_categorias': enlaces_categorias,
+        'busqueda': filtros.busqueda,
+        'categoria_id': filtros.categoria_id,
+        'disponibilidad': filtros.disponibilidad,
+        'resumen': resumen,
+        'cantidad_resultados': cantidad_resultados,
+    })
 
 # ----- Categoría -----
 def lista_categorias(request):
@@ -80,7 +123,7 @@ logger = logging.getLogger(__name__)
 
 # ----- Pedido -----
 def crear_pedido(request):
-    productos = Producto.objects.filter(activo=True)
+    productos = ConsultaMenu.disponibles_para_pedido()
 
     if request.method == 'POST':
         form = PedidoForm(request.POST)
@@ -96,6 +139,16 @@ def crear_pedido(request):
         if form.is_valid() and is_fs_valid:
             try:
                 with transaction.atomic():
+                    # No confiar solo en las opciones mostradas en el navegador:
+                    # el estado activo puede cambiar entre abrir y enviar el formulario.
+                    seleccion = [
+                        (f.cleaned_data['producto'].pk, f.cleaned_data['cantidad'])
+                        for f in formset.forms
+                        if not (formset.can_delete and formset._should_delete_form(f))
+                        and f.cleaned_data.get('producto')
+                    ]
+                    SeleccionPlatos.validar_antes_de_guardar(seleccion)
+
                     pedido.save()
 
                     detalles = formset.save(commit=False)
@@ -115,6 +168,9 @@ def crear_pedido(request):
                     messages.success(request, f"Pedido #{pedido.id} creado correctamente. Total: Bs{pedido.total}")
                     return redirect(reverse('detalle_pedido', args=[pedido.id]))
 
+            except ValidationError as e:
+                # Rechazo esperado: avisar sin guardar un pedido parcial.
+                messages.error(request, ' '.join(e.messages))
             except Exception as e:
                 # Registrar el error y mostrar mensaje al usuario
                 logger.exception("Error al guardar el pedido")

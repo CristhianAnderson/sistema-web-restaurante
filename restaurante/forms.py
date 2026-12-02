@@ -3,6 +3,7 @@ from django import forms
 from django.forms import inlineformset_factory
 from django.core.exceptions import ValidationError
 from .models import Pedido, DetallePedido, Producto, Categoria
+from .negocio.menu import SeleccionPlatos
 
 class CategoriaForm(forms.ModelForm):
     class Meta:
@@ -61,6 +62,11 @@ class DetallePedidoForm(forms.ModelForm):
         self.fields['cantidad'].required = False
         self.fields['precio_unitario'].required = False
 
+    def clean_producto(self):
+        # El campo admite resolver cualquier PK para dar un error legible si
+        # alguien envía un plato inactivo aunque no esté en el desplegable.
+        return SeleccionPlatos.validar_producto(self.cleaned_data.get('producto'))
+
     def clean(self):
         cleaned = super().clean()
         producto = cleaned.get('producto')
@@ -75,8 +81,7 @@ class DetallePedidoForm(forms.ModelForm):
      
             return cleaned
 
-        if not cantidad or cantidad <= 0:
-            raise ValidationError("La cantidad debe ser mayor que cero.")
+        SeleccionPlatos.validar_cantidad(cantidad)
 
       
         if precio_unitario is None or Decimal(precio_unitario) == Decimal('0'):

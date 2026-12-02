@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'restaurante/css/consulta_menu.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="menu-consulta" aria-labelledby="titulo-menu">
+    <nav aria-label="Ruta de navegación" class="menu-breadcrumb">
+        <a href="{% url 'home' %}"><i class="bi bi-house-door" aria-hidden="true"></i> Inicio</a>
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        <span aria-current="page">Consulta de menú</span>
+    </nav>
+
+    <header class="menu-hero">
+        <div class="menu-hero__content">
+            <div class="menu-eyebrow"><i class="bi bi-stars" aria-hidden="true"></i> RESTAURANTE MI PATIO</div>
+            <h1 id="titulo-menu">Nuestro menú, <span>siempre a la vista.</span></h1>
+            <p>Consulta los platos y bebidas registrados, sus precios y si están disponibles para realizar pedidos.</p>
+        </div>
+        <div class="menu-hero__art" aria-hidden="true">
+            <div class="menu-hero__ring"><i class="bi bi-egg-fried"></i></div>
+            <div class="menu-hero__spark menu-hero__spark--one"></div>
+            <div class="menu-hero__spark menu-hero__spark--two"></div>
+        </div>
+    </header>
+
+    <div class="menu-stats" aria-label="Resumen de platos">
+        <div class="menu-stat">
+            <div class="menu-stat__icon menu-stat__icon--total"><i class="bi bi-grid"></i></div>
+            <div><span class="menu-stat__number">{{ resumen.total }}</span><span class="menu-stat__label">Platos en la selección</span></div>
+        </div>
+        <div class="menu-stat">
+            <div class="menu-stat__icon menu-stat__icon--available"><i class="bi bi-check2-circle"></i></div>
+            <div><span class="menu-stat__number">{{ resumen.disponibles }}</span><span class="menu-stat__label">Disponibles</span></div>
+        </div>
+        <div class="menu-stat">
+            <div class="menu-stat__icon menu-stat__icon--unavailable"><i class="bi bi-slash-circle"></i></div>
+            <div><span class="menu-stat__number">{{ resumen.no_disponibles }}</span><span class="menu-stat__label">No disponibles</span></div>
+        </div>
+    </div>
+
+    <div class="menu-toolbar">
+        <div class="menu-toolbar__heading">
+            <div>
+                <p class="menu-section-kicker">EXPLORA LA CARTA</p>
+                <h2>Platos y bebidas</h2>
+            </div>
+            <span class="menu-count"><i class="bi bi-list-ul" aria-hidden="true"></i> {{ cantidad_resultados }} resultado{{ cantidad_resultados|pluralize }}</span>
+        </div>
+
+        <form method="get" action="{% url 'consultar_menu' %}" class="menu-filter-form" role="search">
+            {% if categoria_id %}<input type="hidden" name="categoria" value="{{ categoria_id }}">{% endif %}
+            <div class="menu-field menu-field--search">
+                <label for="buscar-plato">Buscar plato o categoría</label>
+                <div class="menu-input-wrap">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input id="buscar-plato" name="q" type="search" value="{{ busqueda }}" maxlength="100" placeholder="Ej. Pollo, bebidas..." autocomplete="off">
+                </div>
+            </div>
+            <div class="menu-field menu-field--select">
+                <label for="filtrar-disponibilidad">Disponibilidad</label>
+                <select id="filtrar-disponibilidad" name="disponibilidad">
+                    <option value="todos" {% if disponibilidad == 'todos' %}selected{% endif %}>Todos los estados</option>
+                    <option value="disponibles" {% if disponibilidad == 'disponibles' %}selected{% endif %}>Disponibles</option>
+                    <option value="no_disponibles" {% if disponibilidad == 'no_disponibles' %}selected{% endif %}>No disponibles</option>
+                </select>
+            </div>
+            <button type="submit" class="menu-btn menu-btn--apply"><i class="bi bi-funnel" aria-hidden="true"></i> Aplicar filtros</button>
+            <a class="menu-btn menu-btn--clear" href="{% url 'consultar_menu' %}">Limpiar</a>
+        </form>
+
+        <nav class="menu-category-tabs" aria-label="Filtrar por categoría">
+            {% for categoria in enlaces_categorias %}
+                <a href="{{ categoria.url }}" class="menu-category-tab {% if categoria.seleccionada %}is-selected{% endif %}" {% if categoria.seleccionada %}aria-current="page"{% endif %}>
+                    {% if forloop.first %}<i class="bi bi-grid-fill" aria-hidden="true"></i>{% else %}<i class="bi bi-tag" aria-hidden="true"></i>{% endif %}
+                    {{ categoria.nombre }}
+                </a>
+            {% endfor %}
+        </nav>
+    </div>
+
+    {% if productos %}
+    <div class="menu-grid" aria-label="Listado de platos">
+        {% for producto in productos %}
+        <article class="menu-product {% if not producto.activo %}menu-product--unavailable{% endif %}">
+            <div class="menu-product__top">
+                <div class="menu-product__illustration" aria-hidden="true"><span>{{ producto.nombre|slice:":1"|upper }}</span></div>
+                {% if producto.activo %}
+                <span class="menu-status menu-status--yes"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Disponible</span>
+                {% else %}
+                <span class="menu-status menu-status--no"><i class="bi bi-x-circle-fill" aria-hidden="true"></i> No disponible</span>
+                {% endif %}
+            </div>
+            <div class="menu-product__body">
+                <span class="menu-product__category"><i class="bi bi-tag" aria-hidden="true"></i> {{ producto.categoria.nombre }}</span>
+                <h3>{{ producto.nombre }}</h3>
+                <div class="menu-product__bottom">
+                    <div class="menu-product__price"><small>Precio</small><strong>Bs {{ producto.precio|floatformat:2 }}</strong></div>
+                    <div class="menu-product__identifier" title="Código interno del producto">#{{ producto.pk }}</div>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="menu-empty" role="status">
+        <div class="menu-empty__icon"><i class="bi bi-search"></i></div>
+        <h3>No se encontraron platos</h3>
+        <p>Prueba con otro nombre, categoría o filtro de disponibilidad.</p>
+        <a href="{% url 'consultar_menu' %}" class="menu-btn menu-btn--apply">Ver todo el menú</a>
+    </div>
+    {% endif %}
+
+    <p class="menu-footnote"><i class="bi bi-info-circle" aria-hidden="true"></i> La disponibilidad se muestra según el estado activo de cada producto en el sistema; no indica cantidades de inventario.</p>
+</section>
+{% endblock %}
