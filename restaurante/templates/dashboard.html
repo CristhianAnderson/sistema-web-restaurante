@@ -76,7 +76,19 @@
 </style>
 
 <div class="container py-4">
-    
+
+    <!-- Acceso visible al catálogo: historia SDGS-11 -->
+    <section class="hero-section mb-4" aria-labelledby="titulo-consulta-menu">
+        <div class="position-relative" style="z-index:1; max-width: 720px;">
+            <div class="welcome-text mb-2"><i class="bi bi-journal-richtext me-2" aria-hidden="true"></i>Menú del restaurante</div>
+            <h1 id="titulo-consulta-menu" class="restaurant-name" style="font-size:clamp(1.8rem,4vw,2.8rem);margin-bottom:1rem;">Consulta platos y disponibilidad</h1>
+            <p class="text-white mb-4" style="opacity:.88;max-width:580px;">Explora todos los platos registrados, revisa sus precios y conoce cuáles están disponibles. También puedes buscar y filtrar por categoría.</p>
+            <a href="{% url 'consultar_menu' %}" class="btn btn-orange btn-custom px-4 py-3">
+                <i class="bi bi-card-list me-2" aria-hidden="true"></i>Ver menú y disponibilidad
+                <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
+            </a>
+        </div>
+    </section>
 
     <div class="row g-4">
         <div class="col-md-4">

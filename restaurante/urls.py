@@ -12,6 +12,9 @@ urlpatterns = [
     path('categorias/', views.lista_categorias, name='lista_categorias'),
     path('categorias/crear/', views.crear_categoria, name='crear_categoria'),
 
+    # Consulta de menú (SDGS-11)
+    path('menu/', views.consultar_menu, name='consultar_menu'),
+
     # Productos
     path('productos/', views.lista_productos, name='lista_productos'),
     path('productos/crear/', views.gestionar_producto, name='crear_producto'),
