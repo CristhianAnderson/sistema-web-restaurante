@@ -1,0 +1,9 @@
+{% if pedido.pagos.exists %}
+<a href="{% url 'registrar_pago' pedido.id %}" class="btn btn-outline-success px-4 mb-2">
+    <i class="bi bi-receipt me-2"></i>Consultar pago
+</a>
+{% elif pedido.estado != 'CANCELADO' %}
+<a href="{% url 'registrar_pago' pedido.id %}" class="btn btn-success px-4 mb-2">
+    <i class="bi bi-cash-coin me-2"></i>Registrar pago
+</a>
+{% endif %}
