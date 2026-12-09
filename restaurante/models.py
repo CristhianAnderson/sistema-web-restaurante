@@ -81,3 +81,24 @@ class DetallePedido(models.Model):
 
     def __str__(self):
         return f"{self.cantidad} x {self.producto.nombre}"
+
+
+# SDGS-42: esquema de pagos. No modifica las tablas existentes.
+class Pago(models.Model):
+    class MetodoPago(models.TextChoices):
+        EFECTIVO = 'EFECTIVO', _('Efectivo')
+        QR = 'QR', _('QR')
+
+    pedido = models.ForeignKey(Pedido, on_delete=models.PROTECT, related_name='pagos')
+    metodo_pago = models.CharField(max_length=20, choices=MetodoPago.choices)
+    monto = models.DecimalField(max_digits=10, decimal_places=2)
+    fecha_pago = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(monto__gt=0), name='pago_monto_positivo'),
+            models.CheckConstraint(condition=models.Q(metodo_pago__in=['EFECTIVO', 'QR']), name='pago_metodo_valido'),
+        ]
+
+    def __str__(self):
+        return f'Pago #{self.pk} - Pedido #{self.pedido_id}'

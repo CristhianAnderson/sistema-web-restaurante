@@ -59,6 +59,7 @@
 </div>
 
 <div class="mt-3 pt-3 border-top d-grid">
+    {% include "pagos/enlace_pago.html" %}
     <a href="{% url 'exportar_ticket_pdf' pedido.id %}" target="_blank" class="btn text-white shadow-sm" style="background-color: var(--mirage);">
         <i class="bi bi-printer me-2"></i> Imprimir Ticket Térmico
     </a>

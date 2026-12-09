@@ -137,6 +137,7 @@
             </div>
 
             <div class="mt-4 d-flex gap-2 justify-content-end">
+                {% include "pagos/enlace_pago.html" %}
                 <a href="{% url 'exportar_ticket_pdf' pedido.id %}" target="_blank" class="btn btn-dark shadow-sm px-4">
     <i class="bi bi-printer-fill me-2"></i> Previsualizar e Imprimir Ticket
 </a>
