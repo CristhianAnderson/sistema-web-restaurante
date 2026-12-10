@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.db import transaction
+from django.db.models.deletion import ProtectedError
 from django.core.exceptions import ValidationError
 from .negocio.menu import ConsultaMenu, FiltrosMenu, SeleccionPlatos
 from django.contrib import messages
@@ -71,8 +72,34 @@ def crear_categoria(request):
 
 # ----- Producto -----
 def lista_productos(request):
-    productos = Producto.objects.all()
-    return render(request, 'productos/lista_productos.html', {'productos': productos})
+    # SDGS-56: consulta del catálogo con disponibilidad manual.
+    filtros = FiltrosMenu.desde_parametros(request.GET)
+    filtros = FiltrosMenu(busqueda=filtros.busqueda, categoria_id=filtros.categoria_id)
+    productos, _ = ConsultaMenu.consultar(filtros)
+    _, resumen = ConsultaMenu.consultar()
+    categorias = list(ConsultaMenu.categorias())
+    ruta = reverse('lista_productos')
+
+    def url_categoria(pk=None):
+        params = {}
+        if filtros.busqueda:
+            params['q'] = filtros.busqueda
+        if pk is not None:
+            params['categoria'] = str(pk)
+        return ruta + ('?' + urlencode(params) if params else '')
+
+    enlaces_categorias = [
+        {'nombre': 'Todos', 'url': url_categoria(), 'seleccionada': not filtros.categoria_id},
+    ] + [
+        {'nombre': c.nombre, 'url': url_categoria(c.pk),
+         'seleccionada': filtros.categoria_id == str(c.pk)}
+        for c in categorias
+    ]
+    return render(request, 'productos/lista_productos.html', {
+        'productos': productos, 'resumen': resumen, 'categorias': categorias,
+        'enlaces_categorias': enlaces_categorias, 'busqueda': filtros.busqueda,
+        'categoria_id': filtros.categoria_id,
+    })
 
 def gestionar_producto(request, pk=None):
 
@@ -107,15 +134,22 @@ def gestionar_producto(request, pk=None):
 
 def eliminar_producto(request, pk):
     producto = get_object_or_404(Producto, pk=pk)
-    
+    bloqueado = producto.detallepedido_set.exists()
     if request.method == 'POST':
         nombre_producto = producto.nombre
-        producto.delete()
-        messages.success(request, f"Producto '{nombre_producto}' eliminado correctamente.")
-        return redirect('lista_productos')
-    
-    
-    return render(request, 'productos/confirmar_eliminar.html', {'producto': producto})
+        try:
+            # PROTECT mantiene intacto el historial de pedidos, incluso si
+            # se intenta eliminar directamente mediante una solicitud POST.
+            with transaction.atomic():
+                producto.delete()
+        except ProtectedError:
+            bloqueado = True
+        else:
+            messages.success(request, f"Producto '{nombre_producto}' eliminado correctamente.")
+            return redirect('lista_productos')
+    return render(request, 'productos/confirmar_eliminar.html', {
+        'producto': producto, 'bloqueado': bloqueado,
+    })
 
 import logging
 
