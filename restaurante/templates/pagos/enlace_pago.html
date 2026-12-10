@@ -1,3 +1,12 @@
+{% if pedido.venta %}
+<a href="{% url 'registrar_pago_venta' pedido.id %}" class="btn btn-outline-success px-4 mb-2">
+    <i class="bi bi-receipt me-2"></i>Consultar venta
+</a>
+{% elif pedido.estado == 'ENTREGADO' %}
+<a href="{% url 'registrar_pago_venta' pedido.id %}" class="btn btn-success px-4 mb-2">
+    <i class="bi bi-cash-coin me-2"></i>Registrar pago y venta
+</a>
+{% else %}
 {% if pedido.pagos.exists %}
 <a href="{% url 'registrar_pago' pedido.id %}" class="btn btn-outline-success px-4 mb-2">
     <i class="bi bi-receipt me-2"></i>Consultar pago
@@ -6,4 +15,5 @@
 <a href="{% url 'registrar_pago' pedido.id %}" class="btn btn-success px-4 mb-2">
     <i class="bi bi-cash-coin me-2"></i>Registrar pago
 </a>
+{% endif %}
 {% endif %}

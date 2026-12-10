@@ -33,6 +33,19 @@
             font-size: 9pt;
             margin-bottom: 10px;
         }
+        .delivery-box { /* #limbus delibery */
+            background-color: #E4EEF0; /* #limbus delibery */
+            border-top: 1px dashed #FF5B04; /* #limbus delibery */
+            border-bottom: 1px dashed #FF5B04; /* #limbus delibery */
+            padding: 5px; /* #limbus delibery */
+            margin-bottom: 10px; /* #limbus delibery */
+            font-size: 8.5pt; /* #limbus delibery */
+        } /* #limbus delibery */
+        .delivery-title { /* #limbus delibery */
+            color: #FF5B04; /* #limbus delibery */
+            font-weight: bold; /* #limbus delibery */
+            margin-bottom: 3px; /* #limbus delibery */
+        } /* #limbus delibery */
         .table-items {
             width: 100%;
             border-collapse: collapse;
@@ -86,6 +99,22 @@
             <td colspan="2"><strong>CLIENTE:</strong> {{ pedido.cliente_nombre|default:"Consumidor Final" }}</td>
         </tr>
     </table>
+
+    {% if pedido.tipo == "DELIVERY" and pedido.entrega %} {# #limbus delibery #}
+    <div class="delivery-box"> {# #limbus delibery #}
+        <div class="delivery-title">DATOS DE ENTREGA (DELIVERY)</div> {# #limbus delibery #}
+        <div><strong>DIR.:</strong> {{ pedido.entrega.direccion }}</div> {# #limbus delibery #}
+        {% if pedido.entrega.referencia %} {# #limbus delibery #}
+            <div><strong>REF.:</strong> {{ pedido.entrega.referencia }}</div> {# #limbus delibery #}
+        {% endif %} {# #limbus delibery #}
+        {% if pedido.entrega.telefono_cliente %} {# #limbus delibery #}
+            <div><strong>TEL.:</strong> {{ pedido.entrega.telefono_cliente }}</div> {# #limbus delibery #}
+        {% endif %} {# #limbus delibery #}
+        {% if pedido.entrega.repartidor %} {# #limbus delibery #}
+            <div><strong>REPARTIDOR:</strong> {{ pedido.entrega.repartidor.username }}</div> {# #limbus delibery #}
+        {% endif %} {# #limbus delibery #}
+    </div> {# #limbus delibery #}
+    {% endif %} {# #limbus delibery #}
 
     <table class="table-items">
         <thead>

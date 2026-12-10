@@ -60,6 +60,16 @@
         padding: 8px 15px;
         border-radius: 50px;
     }
+
+    .badge-tipo-delivery { background-color: var(--blaze-orange); } /* #limbus delibery */
+
+    .delivery-card { /* #limbus delibery */
+        background-color: var(--wild-sand); /* #limbus delibery */
+        border-left: 4px solid var(--blaze-orange); /* #limbus delibery */
+        border-radius: 8px; /* #limbus delibery */
+        padding: 16px; /* #limbus delibery */
+        margin-bottom: 1.5rem; /* #limbus delibery */
+    } /* #limbus delibery */
 </style>
 
 <div class="container py-4">
@@ -78,8 +88,8 @@
                         <h3 class="mb-0 fw-bold">Pedido #{{ pedido.id }}</h3>
                         <small class="opacity-75"><i class="bi bi-calendar3 me-1"></i> {{ pedido.fecha|date:"d/m/Y H:i" }}</small>
                     </div>
-                    <span class="badge badge-tipo">
-                        <i class="bi {% if pedido.tipo == 'MESA' %}bi-tablet-landscape{% else %}bi-bag{% endif %} me-2"></i>
+                    <span class="badge badge-tipo {% if pedido.tipo == 'DELIVERY' %}badge-tipo-delivery{% endif %}"> {# #limbus delibery #}
+                        <i class="bi {% if pedido.tipo == 'MESA' %}bi-tablet-landscape{% elif pedido.tipo == 'DELIVERY' %}bi-truck{% else %}bi-bag{% endif %} me-2"></i> {# #limbus delibery #}
                         {{ pedido.get_tipo_display }}
                     </span>
                 </div>
@@ -94,9 +104,51 @@
                             {% if pedido.tipo == 'MESA' %}
                                 <div class="info-label">Mesa Asignada</div>
                                 <div class="info-value"><span class="text-primary fw-bold">Número {{ pedido.mesa }}</span></div>
+                            {% elif pedido.tipo == 'DELIVERY' and pedido.entrega %} {# #limbus delibery #}
+                                <div class="info-label">Estado de Reparto</div> {# #limbus delibery #}
+                                <div class="info-value"> {# #limbus delibery #}
+                                    <span class="badge" style="background-color: var(--blaze-orange);">{{ pedido.entrega.get_estado_entrega_display }}</span> {# #limbus delibery #}
+                                    {% if pedido.entrega.repartidor %} {# #limbus delibery #}
+                                        <span class="ms-2 small text-muted"><i class="bi bi-person-badge me-1"></i>{{ pedido.entrega.repartidor.username }}</span> {# #limbus delibery #}
+                                    {% endif %} {# #limbus delibery #}
+                                </div> {# #limbus delibery #}
                             {% endif %}
                         </div>
                     </div>
+
+                    {% if pedido.tipo == 'DELIVERY' and pedido.entrega %} {# #limbus delibery #}
+                    <div class="delivery-card"> {# #limbus delibery #}
+                        <h6 class="fw-bold mb-3" style="color: var(--blaze-orange);"> {# #limbus delibery #}
+                            <i class="bi bi-truck me-2"></i> Datos de Entrega a Domicilio {# #limbus delibery #}
+                        </h6> {# #limbus delibery #}
+                        <div class="row g-2"> {# #limbus delibery #}
+                            <div class="col-md-8"> {# #limbus delibery #}
+                                <div class="info-label">Dirección</div> {# #limbus delibery #}
+                                <div class="text-dark fw-medium">{{ pedido.entrega.direccion }}</div> {# #limbus delibery #}
+                            </div> {# #limbus delibery #}
+                            <div class="col-md-4"> {# #limbus delibery #}
+                                <div class="info-label">Teléfono</div> {# #limbus delibery #}
+                                <div class="text-dark fw-medium">{{ pedido.entrega.telefono_cliente|default:"No registrado" }}</div> {# #limbus delibery #}
+                            </div> {# #limbus delibery #}
+                            {% if pedido.entrega.referencia %} {# #limbus delibery #}
+                            <div class="col-12 mt-2"> {# #limbus delibery #}
+                                <div class="info-label">Referencia</div> {# #limbus delibery #}
+                                <div class="text-dark">{{ pedido.entrega.referencia }}</div> {# #limbus delibery #}
+                            </div> {# #limbus delibery #}
+                            {% endif %} {# #limbus delibery #}
+                            {% if pedido.entrega.hora_salida or pedido.entrega.hora_entrega %} {# #limbus delibery #}
+                            <div class="col-12 mt-2 pt-2 border-top small text-muted"> {# #limbus delibery #}
+                                {% if pedido.entrega.hora_salida %} {# #limbus delibery #}
+                                    <span class="me-3"><i class="bi bi-clock me-1"></i>Salida: {{ pedido.entrega.hora_salida|date:"d/m/Y H:i" }}</span> {# #limbus delibery #}
+                                {% endif %} {# #limbus delibery #}
+                                {% if pedido.entrega.hora_entrega %} {# #limbus delibery #}
+                                    <span><i class="bi bi-check2-circle me-1"></i>Entregado: {{ pedido.entrega.hora_entrega|date:"d/m/Y H:i" }}</span> {# #limbus delibery #}
+                                {% endif %} {# #limbus delibery #}
+                            </div> {# #limbus delibery #}
+                            {% endif %} {# #limbus delibery #}
+                        </div> {# #limbus delibery #}
+                    </div> {# #limbus delibery #}
+                    {% endif %} {# #limbus delibery #}
 
                     <h5 class="fw-bold mb-3" style="color: var(--mirage);">Resumen de Consumo</h5>
                     <div class="table-responsive">
@@ -139,8 +191,8 @@
             <div class="mt-4 d-flex gap-2 justify-content-end">
                 {% include "pagos/enlace_pago.html" %}
                 <a href="{% url 'exportar_ticket_pdf' pedido.id %}" target="_blank" class="btn btn-dark shadow-sm px-4">
-    <i class="bi bi-printer-fill me-2"></i> Previsualizar e Imprimir Ticket
-</a>
+                    <i class="bi bi-printer-fill me-2"></i> Previsualizar e Imprimir Ticket
+                </a>
                 <a href="{% url 'crear_pedido' %}" class="btn btn-orange px-4 text-white" style="background-color: var(--blaze-orange);">
                     <i class="bi bi-plus-lg me-2"></i> Nuevo Pedido
                 </a>

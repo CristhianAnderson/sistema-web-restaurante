@@ -40,7 +40,8 @@
     /* Estilo para los Badges */
     .badge-mesa { background-color: var(--deep-sea-green); }
     .badge-llevar { background-color: var(--mirage); }
-    
+    .badge-delivery { background-color: var(--blaze-orange); } /* #limbus delibery */
+
     /* Ganancia Total Box */
     .total-box {
         background-color: var(--wild-sand);
@@ -138,6 +139,7 @@
                 <th class="py-3">Cliente</th>
                 <th class="py-3 text-center">Estado</th>
                 <th class="py-3">Total</th>
+                <th class="py-3">Venta</th>
                 <th class="py-3 text-center">Acciones</th>
             </tr>
         </thead>
@@ -147,7 +149,25 @@
                 <td class="fw-bold">#{{ pedido.id }}</td>
                 <td class="text-muted small">{{ pedido.fecha|date:"d/m/Y H:i" }}</td>
                 <td>
-                    {% if pedido.mesa %}
+                    {% if pedido.tipo == "DELIVERY" %} {# #limbus delibery #}
+                        <span class="badge badge-delivery"><i class="bi bi-truck me-1"></i> Delivery</span> {# #limbus delibery #}
+                        {% if pedido.entrega %} {# #limbus delibery #}
+                            <div class="small text-muted mt-1"> {# #limbus delibery #}
+                                {{ pedido.entrega.get_estado_entrega_display }} {# #limbus delibery #}
+                                {% if pedido.entrega.repartidor %} {# #limbus delibery #}
+                                    · {{ pedido.entrega.repartidor.username }} {# #limbus delibery #}
+                                {% endif %} {# #limbus delibery #}
+                            </div> {# #limbus delibery #}
+                            <div class="small text-dark mt-1" title="{{ pedido.entrega.direccion }}"> {# #limbus delibery #}
+                                <i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ pedido.entrega.direccion|truncatechars:35 }} {# #limbus delibery #}
+                            </div> {# #limbus delibery #}
+                            {% if pedido.entrega.telefono_cliente %} {# #limbus delibery #}
+                                <div class="small text-muted"> {# #limbus delibery #}
+                                    <i class="bi bi-telephone me-1"></i>{{ pedido.entrega.telefono_cliente }} {# #limbus delibery #}
+                                </div> {# #limbus delibery #}
+                            {% endif %} {# #limbus delibery #}
+                        {% endif %} {# #limbus delibery #}
+                    {% elif pedido.mesa %} {# #limbus delibery #}
                         <span class="badge badge-mesa"><i class="bi bi-tablet-landscape me-1"></i> Mesa {{ pedido.mesa }}</span>
                     {% else %}
                         <span class="badge badge-llevar"><i class="bi bi-bag-check me-1"></i> Para llevar</span>
@@ -166,6 +186,7 @@
                     {% endif %}
                 </td>
                 <td class="fw-bold text-dark">Bs. {{ pedido.total }}</td>
+                <td>{% if pedido.venta %}<span class="text-success fw-medium">Registrada #{{ pedido.venta.id }}</span><br><small class="text-muted">{{ pedido.venta.fecha_venta|date:'d/m/Y H:i' }} · Bs. {{ pedido.venta.total|floatformat:2 }}</small>{% else %}<span class="text-muted small">Sin registrar</span>{% endif %}</td>
                 <td class="text-center">
                     <div class="btn-group shadow-sm">
                         <a href="{% url 'detalle_pedido' pedido.id %}" 
@@ -206,7 +227,7 @@
             </tr>
             {% empty %}
             <tr>
-                <td colspan="7" class="text-center py-5 text-muted">
+                <td colspan="8" class="text-center py-5 text-muted">
                     <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                     No hay pedidos registrados con el filtro actual.
                 </td>
@@ -220,8 +241,16 @@
 <div class="mt-4 row justify-content-end">
     <div class="col-md-4 col-lg-5">
         <div class="total-box d-flex justify-content-between align-items-center shadow-sm">
-            <span class="fw-bold text-uppercase small" style="color: var(--deep-sea-green);">Ganancia Total Filtrada:</span>
+            <span class="fw-bold text-uppercase small" style="color: var(--deep-sea-green);">Total de pedidos entregados:</span>
             <span class="fs-4 price-text">Bs. {{ ganancia_total|default:"0.00"|floatformat:2 }}</span>
+        </div>
+    </div>
+</div>
+<div class="mt-2 row justify-content-end">
+    <div class="col-md-4 col-lg-5">
+        <div class="total-box d-flex justify-content-between align-items-center shadow-sm">
+            <span class="fw-bold small" style="color: var(--deep-sea-green);">Ventas registradas (pedidos filtrados):</span>
+            <span class="fs-4 price-text">Bs. {{ total_ventas_registradas|floatformat:2 }}</span>
         </div>
     </div>
 </div>

@@ -4,8 +4,9 @@ from django.db import transaction
 from django.core.exceptions import ValidationError
 from .negocio.menu import ConsultaMenu, FiltrosMenu, SeleccionPlatos
 from django.contrib import messages
+from django.utils import timezone  # #limbus delibery
 
-from .models import Pedido, Producto
+from .models import Pedido, Producto, EntregaDelivery  # #limbus delibery
 from .forms import PedidoForm, DetallePedidoFormSet
 
 from .models import Categoria, Producto
@@ -165,6 +166,14 @@ def crear_pedido(request):
                     for det_del in formset.deleted_objects:
                         det_del.delete()
 
+                    if pedido.tipo == Pedido.TipoPedido.DELIVERY:  # #limbus delibery
+                        EntregaDelivery.objects.create(  # #limbus delibery
+                            pedido=pedido,  # #limbus delibery
+                            direccion=form.cleaned_data['direccion'].strip(),  # #limbus delibery
+                            referencia=(form.cleaned_data.get('referencia') or '').strip() or None,  # #limbus delibery
+                            telefono_cliente=(form.cleaned_data.get('telefono_cliente') or '').strip() or None,  # #limbus delibery
+                        )  # #limbus delibery
+
                     messages.success(request, f"Pedido #{pedido.id} creado correctamente. Total: Bs{pedido.total}")
                     return redirect(reverse('detalle_pedido', args=[pedido.id]))
 
@@ -196,16 +205,31 @@ def crear_pedido(request):
 
 def cambiar_estado_pedido(request, pk):
     pedido = get_object_or_404(Pedido, pk=pk)
-
     if request.method == "POST":
         nuevo_estado = request.POST.get("nuevo_estado")
-        if nuevo_estado in [Pedido.Estado.ENTREGADO, Pedido.Estado.CANCELADO]:
+        with transaction.atomic():
+            pedido = get_object_or_404(Pedido.objects.select_for_update(), pk=pk)
+            if nuevo_estado not in [Pedido.Estado.ENTREGADO, Pedido.Estado.CANCELADO]:
+                messages.error(request, "Estado no válido")
+                return redirect('lista_pedidos')
+            if pedido.estado == Pedido.Estado.CANCELADO and nuevo_estado != Pedido.Estado.CANCELADO:
+                messages.error(request, 'No se puede reabrir un pedido cancelado.')
+                return redirect('lista_pedidos')
+            if nuevo_estado == Pedido.Estado.CANCELADO and (hasattr(pedido, 'venta') or pedido.pagos.exists()):
+                messages.error(request, 'No se puede cancelar un pedido con pago o venta registrada sin gestionar la devolución.')
+                return redirect('lista_pedidos')
             pedido.estado = nuevo_estado
-            pedido.save()
+            pedido.save(update_fields=['estado'])
+            if hasattr(pedido, 'entrega'):
+                entrega = pedido.entrega
+                if nuevo_estado == Pedido.Estado.ENTREGADO:
+                    entrega.estado_entrega = EntregaDelivery.EstadoEntrega.ENTREGADO
+                    if not entrega.hora_entrega:
+                        entrega.hora_entrega = timezone.now()
+                elif nuevo_estado == Pedido.Estado.CANCELADO:
+                    entrega.estado_entrega = EntregaDelivery.EstadoEntrega.CANCELADO
+                entrega.save()
             messages.success(request, f"Estado actualizado a {nuevo_estado}")
-        else:
-            messages.error(request, "Estado no válido")
-
     return redirect('lista_pedidos')
 
 # views.py
@@ -233,7 +257,7 @@ def lista_pedidos(request):
     fecha_hasta = request.GET.get('hasta')
     solo_hoy = request.GET.get('hoy') == 'true'
    
-    qs = Pedido.objects.all().order_by('-fecha')
+    qs = Pedido.objects.select_related('venta', 'entrega', 'entrega__repartidor').all().order_by('-fecha')  # #limbus delibery
     
     if solo_hoy:
         hoy = timezone.now().date()
@@ -255,6 +279,8 @@ def lista_pedidos(request):
     
    
     ganancia_solo_entregados = sum(p.total for p in pedidos_entregados)
+    from .models import Venta
+    total_ventas_registradas = Venta.objects.filter(pedido__in=qs).aggregate(total=Sum('total'))['total'] or 0
     
    
     context = {
@@ -267,7 +293,8 @@ def lista_pedidos(request):
         'fecha_hasta': fecha_hasta,
         'es_hoy': solo_hoy,
         'total_registros': total_registros,
-        'ganancia_total': ganancia_solo_entregados, 
+        'ganancia_total': ganancia_solo_entregados,
+        'total_ventas_registradas': total_ventas_registradas,
     }
     
     return render(request, 'pedidos/listar_pedidos.html', context)
@@ -283,10 +310,10 @@ def home(request):
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse
 from django.template.loader import get_template
-from xhtml2pdf import pisa
 from .models import Pedido
 
 def exportar_ticket_pdf(request, pk):
+    from xhtml2pdf import pisa
     pedido = get_object_or_404(Pedido, pk=pk)
     template_path = 'pedidos/ticket_pdf.html'
     context = {'pedido': pedido}

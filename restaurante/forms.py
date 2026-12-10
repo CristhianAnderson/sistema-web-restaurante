@@ -2,7 +2,7 @@ from decimal import Decimal
 from django import forms
 from django.forms import inlineformset_factory
 from django.core.exceptions import ValidationError
-from .models import Pedido, DetallePedido, Producto, Categoria
+from .models import Pedido, DetallePedido, Producto, Categoria, EntregaDelivery  # #limbus delibery
 from .negocio.menu import SeleccionPlatos
 
 class CategoriaForm(forms.ModelForm):
@@ -26,6 +26,34 @@ class ProductoForm(forms.ModelForm):
         }
 
 class PedidoForm(forms.ModelForm):
+    direccion = forms.CharField(  # #limbus delibery
+        required=False,  # #limbus delibery
+        max_length=255,  # #limbus delibery
+        label='Dirección de entrega',  # #limbus delibery
+        widget=forms.TextInput(attrs={  # #limbus delibery
+            'class': 'form-control',  # #limbus delibery
+            'placeholder': 'Ej. Av. Beni 3er Anillo #45',  # #limbus delibery
+        }),  # #limbus delibery
+    )  # #limbus delibery
+    telefono_cliente = forms.CharField(  # #limbus delibery
+        required=False,  # #limbus delibery
+        max_length=30,  # #limbus delibery
+        label='Teléfono del cliente',  # #limbus delibery
+        widget=forms.TextInput(attrs={  # #limbus delibery
+            'class': 'form-control',  # #limbus delibery
+            'placeholder': 'Ej. 70012345',  # #limbus delibery
+        }),  # #limbus delibery
+    )  # #limbus delibery
+    referencia = forms.CharField(  # #limbus delibery
+        required=False,  # #limbus delibery
+        max_length=255,  # #limbus delibery
+        label='Referencia de ubicación',  # #limbus delibery
+        widget=forms.TextInput(attrs={  # #limbus delibery
+            'class': 'form-control',  # #limbus delibery
+            'placeholder': 'Ej. Casa reja negra frente a la plaza',  # #limbus delibery
+        }),  # #limbus delibery
+    )  # #limbus delibery
+
     class Meta:
         model = Pedido
         fields = ['tipo', 'estado', 'mesa', 'cliente_nombre']
@@ -39,9 +67,15 @@ class PedidoForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         tipo = cleaned.get('tipo')
-       
-        if tipo == Pedido.TipoPedido.LLEVAR:
+
+        if tipo in [Pedido.TipoPedido.LLEVAR, Pedido.TipoPedido.DELIVERY]:  # #limbus delibery
             cleaned['mesa'] = None
+
+        if tipo == Pedido.TipoPedido.DELIVERY:  # #limbus delibery
+            direccion = (cleaned.get('direccion') or '').strip()  # #limbus delibery
+            if not direccion:  # #limbus delibery
+                self.add_error('direccion', 'La dirección es obligatoria para pedidos Delivery.')  # #limbus delibery
+
         return cleaned
 
 
