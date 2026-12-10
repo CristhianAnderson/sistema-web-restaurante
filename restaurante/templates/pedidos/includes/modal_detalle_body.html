@@ -7,6 +7,7 @@
         <p class="mb-1 text-muted small uppercase fw-bold">Estado</p>
         <span class="badge rounded-pill 
             {% if pedido.estado == 'PENDIENTE' %}bg-warning text-dark
+            {% elif pedido.estado == 'PREPARANDO' %}bg-info text-dark
             {% elif pedido.estado == 'ENTREGADO' %}bg-success
             {% else %}bg-danger{% endif %}">
             {{ pedido.get_estado_display }}
@@ -17,13 +18,38 @@
 <div class="p-3 mb-3 rounded border-start border-4" style="background-color: var(--wild-sand); border-color: var(--deep-sea-green) !important;">
     <p class="mb-1"><strong>Cliente:</strong> {{ pedido.cliente_nombre|default:"Consumidor Final" }}</p>
     <p class="mb-0"><strong>Tipo:</strong> 
-        {% if pedido.mesa %} 
+        {% if pedido.tipo == "DELIVERY" %} {# #limbus delibery #}
+            <span style="color: var(--blaze-orange); font-weight: bold;"><i class="bi bi-truck"></i> Delivery</span> {# #limbus delibery #}
+        {% elif pedido.mesa %} {# #limbus delibery #}
             <span style="color: var(--deep-sea-green); font-weight: bold;"><i class="bi bi-tablet-landscape"></i> Mesa {{ pedido.mesa }}</span>
         {% else %} 
             <span class="text-muted"><i class="bi bi-bag"></i> Para llevar</span>
         {% endif %}
     </p>
 </div>
+
+{% if pedido.tipo == "DELIVERY" and pedido.entrega %} {# #limbus delibery #}
+<div class="p-3 mb-3 rounded border-start border-4" style="background-color: #fff6f0; border-color: var(--blaze-orange) !important;"> {# #limbus delibery #}
+    <p class="mb-1 fw-bold small text-uppercase" style="color: var(--blaze-orange);"> {# #limbus delibery #}
+        <i class="bi bi-truck me-1"></i> Datos de Entrega {# #limbus delibery #}
+    </p> {# #limbus delibery #}
+    <p class="mb-1 small"><strong>Dirección:</strong> {{ pedido.entrega.direccion }}</p> {# #limbus delibery #}
+    {% if pedido.entrega.referencia %} {# #limbus delibery #}
+        <p class="mb-1 small"><strong>Referencia:</strong> {{ pedido.entrega.referencia }}</p> {# #limbus delibery #}
+    {% endif %} {# #limbus delibery #}
+    {% if pedido.entrega.telefono_cliente %} {# #limbus delibery #}
+        <p class="mb-1 small"><strong>Teléfono:</strong> {{ pedido.entrega.telefono_cliente }}</p> {# #limbus delibery #}
+    {% endif %} {# #limbus delibery #}
+    <p class="mb-0 small"> {# #limbus delibery #}
+        <strong>Reparto:</strong> {{ pedido.entrega.get_estado_entrega_display }} {# #limbus delibery #}
+        {% if pedido.entrega.repartidor %} {# #limbus delibery #}
+            · <span class="fw-bold">{{ pedido.entrega.repartidor.username }}</span> {# #limbus delibery #}
+        {% else %} {# #limbus delibery #}
+            · <span class="text-muted">Sin repartidor asignado</span> {# #limbus delibery #}
+        {% endif %} {# #limbus delibery #}
+    </p> {# #limbus delibery #}
+</div> {# #limbus delibery #}
+{% endif %} {# #limbus delibery #}
 
 <h6 class="fw-bold mb-3" style="color: var(--deep-sea-green); border-bottom: 1px solid #eee; padding-bottom: 5px;">
     <i class="bi bi-list-ul"></i> Productos Pedidos
@@ -58,7 +84,7 @@
     </table>
 </div>
 
-<div class="mt-3 pt-3 border-top d-grid">
+<div class="mt-3 pt-3 border-top d-grid gap-2">
     {% include "pagos/enlace_pago.html" %}
     <a href="{% url 'exportar_ticket_pdf' pedido.id %}" target="_blank" class="btn text-white shadow-sm" style="background-color: var(--mirage);">
         <i class="bi bi-printer me-2"></i> Imprimir Ticket Térmico

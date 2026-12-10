@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% load l10n %}
+{% block content %}
+<style>
+    .pago-pantalla { color: var(--mirage); }
+    .pago-titulo { border-left: 4px solid var(--blaze-orange); padding-left: 14px; }
+    .pago-panel { border: 1px solid #dde3e6; border-radius: 12px; padding: 1.4rem; height: 100%; }
+    .pago-panel h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem; }
+    .pago-tabla thead th { background-color: #f5f6f7; color: var(--deep-sea-green); white-space: nowrap; }
+    .pago-total, .pago-cambio { background: #f0f5f5; border-radius: 8px; padding: .9rem 1rem; }
+    .pago-total strong, .pago-cambio { color: var(--deep-sea-green); font-weight: 700; }
+    .pago-cambio { font-variant-numeric: tabular-nums; }
+    .pago-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; }
+    .pago-pantalla .btn { white-space: normal; }
+</style>
+<section class="pago-pantalla">
+    <a href="{% url 'detalle_pedido' pedido.id %}" class="text-decoration-none mb-3 d-inline-block" style="color: var(--deep-sea-green);"><i class="bi bi-arrow-left me-1"></i> Volver al detalle</a>
+    <header class="pago-titulo mb-4">
+        <h1 class="h2 fw-bold mb-1">Registrar pago y venta</h1>
+        <p class="text-muted mb-0">Pedido #{{ pedido.id }} · {{ pedido.get_tipo_display }}{% if pedido.mesa %} (Mesa {{ pedido.mesa }}){% endif %} · {{ pedido.cliente_nombre|default:'Consumidor Final' }}</p>
+    </header>
+    {% if confirmacion %}
+    <div class="alert alert-success" role="status">
+        <strong>Pago y venta registrados correctamente. La planilla de ventas se ha actualizado.</strong>
+        {% if confirmacion.reutilizado %} Se reutilizó el pago existente sin cobrar nuevamente.
+        {% else %} Monto recibido: Bs. {{ confirmacion.recibido|floatformat:2 }} · Cambio: Bs. {{ confirmacion.cambio|floatformat:2 }}.{% endif %}
+    </div>
+    {% endif %}
+    {% if error_registro %}<div class="alert alert-danger" role="alert">{{ error_registro }}</div>{% endif %}
+    {% if bloqueo and not confirmacion %}<div class="alert {% if venta %}alert-info{% else %}alert-warning{% endif %}" role="status">{{ bloqueo }}</div>{% endif %}
+    {% if pagos and not venta and not bloqueo %}<div class="alert alert-info" role="status">Este pedido ya tiene un pago registrado. Se utilizarán los datos existentes para registrar la venta sin volver a cobrar.</div>{% endif %}
+    <form method="post" id="form-pago" data-total="{{ total|unlocalize }}" novalidate>
+        {% csrf_token %}
+        <div class="row g-4 align-items-stretch">
+            <div class="col-xl-6">
+                <section class="pago-panel">
+                    <h2>Resumen del pedido</h2>
+                    <div class="table-responsive">
+                        <table class="table pago-tabla align-middle">
+                            <thead><tr><th>Producto</th><th class="text-center">Cant.</th><th class="text-end">Subtotal</th></tr></thead>
+                            <tbody>
+                            {% for detalle in detalles %}
+                            <tr><td>{{ detalle.producto.nombre }}</td><td class="text-center">{{ detalle.cantidad }}</td><td class="text-end text-nowrap">Bs. {{ detalle.subtotal|floatformat:2 }}</td></tr>
+                            {% empty %}
+                            <tr><td colspan="3" class="text-center text-muted">No hay productos en este pedido.</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pago-total d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+                        <span class="fw-bold">Total pedido:</span><strong class="fs-4">Bs. {{ total|floatformat:2 }}</strong>
+                    </div>
+                </section>
+            </div>
+            <div class="col-xl-6">
+                <section class="pago-panel">
+                    <h2>Datos de pago y venta</h2>
+                    {% if pagos or venta or bloqueo %}
+                        <div class="row align-items-center mb-3 g-2"><span class="col-sm-5">Método de pago</span><div class="col-sm-7"><div class="form-control bg-light">{{ metodos|default:'Sin pago' }}</div></div></div>
+                        <div class="row align-items-center mb-3 g-2"><span class="col-sm-5">Monto recibido</span><div class="col-sm-7"><div class="form-control bg-light">{% if confirmacion and not confirmacion.reutilizado %}Bs. {{ confirmacion.recibido|floatformat:2 }}{% else %}No disponible{% endif %}</div></div></div>
+                        <div class="row align-items-center mb-3 g-2"><span class="col-sm-5">Cambio</span><div class="col-sm-7"><div class="form-control bg-light">{% if confirmacion and not confirmacion.reutilizado %}Bs. {{ confirmacion.cambio|floatformat:2 }}{% else %}No disponible{% endif %}</div></div></div>
+                        {% if pagos %}<p class="small text-muted">Importe neto registrado: Bs. {{ pagado|floatformat:2 }}. El monto recibido y el cambio históricos no se almacenan.</p>{% endif %}
+                    {% else %}
+                        {% if form.errors %}<div class="alert alert-danger" role="alert">Revise los datos del pago y venta. No se registró ningún cobro ni venta.</div>{% endif %}
+                        {% for error in form.non_field_errors %}<p class="text-danger">{{ error }}</p>{% endfor %}
+                        <div class="row align-items-center mb-3 g-2">
+                            <label for="{{ form.metodo_pago.id_for_label }}" class="col-sm-5 col-form-label">Método de pago</label>
+                            <div class="col-sm-7">{{ form.metodo_pago }}{% for error in form.metodo_pago.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}</div>
+                        </div>
+                        <div class="row align-items-center mb-3 g-2">
+                            <label for="{{ form.monto_recibido.id_for_label }}" class="col-sm-5 col-form-label">Monto recibido</label>
+                            <div class="col-sm-7"><div class="input-group"><span class="input-group-text">Bs.</span>{{ form.monto_recibido }}</div>{% for error in form.monto_recibido.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}</div>
+                        </div>
+                        <div class="row align-items-center mb-2 g-2">
+                            <span class="col-sm-5">Cambio</span><div class="col-sm-7"><output id="cambio-pago" class="pago-cambio d-block" aria-live="polite">Bs. 0.00</output></div>
+                        </div>
+                        <div id="aviso-pago" class="small text-danger" role="status"></div>
+                        <p id="ayuda-qr" class="small text-muted mt-3 mb-0" hidden>Verifique que el pago QR se haya recibido antes de registrarlo. El sistema no procesa transferencias bancarias.</p>
+                    {% endif %}
+                    <div class="row align-items-center mt-3 mb-3 g-2"><span class="col-sm-5">Fecha de venta</span><div class="col-sm-7"><div class="form-control bg-light">{% if venta %}{{ venta.fecha_venta|date:'d/m/Y H:i' }}{% else %}Al registrar (automática){% endif %}</div></div></div>
+                    <div class="row align-items-center mb-2 g-2"><span class="col-sm-5">Estado de la venta</span><div class="col-sm-7"><div class="form-control bg-light {% if venta %}text-success{% endif %}">{% if venta %}Registrada{% else %}Pendiente de registro{% endif %}</div></div></div>
+                    {% if venta %}<p class="small text-muted mt-3 mb-0">Venta #{{ venta.pk }} · Total registrado: Bs. {{ venta.total|floatformat:2 }}</p>{% endif %}
+                </section>
+            </div>
+        </div>
+        <div class="pago-acciones mt-4">
+            {% if bloqueo %}
+            <a href="{% url 'detalle_pedido' pedido.id %}" class="btn btn-outline-secondary px-4">Volver al detalle</a>
+            {% else %}
+            <a href="{% url 'detalle_pedido' pedido.id %}" class="btn btn-outline-secondary px-4">Cancelar</a>
+            <button type="submit" class="btn btn-orange px-4"><i class="bi bi-check-circle me-2"></i>Registrar pago y venta</button>
+            {% endif %}
+        </div>
+    </form>
+</section>
+<script>
+(function () {
+    const form = document.getElementById('form-pago');
+    const metodo = document.getElementById('id_metodo_pago');
+    const monto = document.getElementById('id_monto_recibido');
+    if (!metodo || !monto) return;
+    const salida = document.getElementById('cambio-pago');
+    const aviso = document.getElementById('aviso-pago');
+    const qr = document.getElementById('ayuda-qr');
+    const total = Math.round(Number(form.dataset.total) * 100);
+    function calcular() {
+        const valor = monto.value;
+        const valido = /^\d+(?:\.\d{1,2})?$/.test(valor) && Number(valor) <= 99999999.99;
+        const recibido = valido ? Math.round(Number(valor) * 100) : 0;
+        const esQR = metodo.value === 'QR';
+        qr.hidden = !esQR;
+        salida.textContent = 'Bs. ' + ((!esQR && valido) ? Math.max(0, recibido - total) / 100 : 0).toFixed(2);
+        aviso.textContent = !valido ? 'Ingrese un monto válido.' : (esQR && recibido !== total ? 'El monto por QR debe ser igual al total.' : (!esQR && recibido < total ? 'El monto recibido es insuficiente.' : ''));
+    }
+    monto.addEventListener('input', calcular);
+    metodo.addEventListener('change', function () {
+        if (metodo.value === 'QR') monto.value = (total / 100).toFixed(2);
+        calcular();
+    });
+    calcular();
+})();
+</script>
+{% endblock %}

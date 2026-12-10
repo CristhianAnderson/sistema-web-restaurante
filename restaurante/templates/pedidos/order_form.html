@@ -111,7 +111,7 @@
                     {% if form.estado.errors %}<div class="text-danger small">{{ form.estado.errors }}</div>{% endif %}
                 </div>
 
-                <div class="col-md-3">
+                <div class="col-md-3" id="campo-mesa"> {# #limbus delibery #}
                     <label class="form-label">{{ form.mesa.label }}</label>
                     {{ form.mesa }}
                     {% if form.mesa.errors %}<div class="text-danger small">{{ form.mesa.errors }}</div>{% endif %}
@@ -123,6 +123,29 @@
                     {% if form.cliente_nombre.errors %}<div class="text-danger small">{{ form.cliente_nombre.errors }}</div>{% endif %}
                 </div>
             </div>
+
+            <div class="row g-3 mt-2 pt-3 border-top" id="seccion-delivery"> {# #limbus delibery #}
+                <div class="col-12"> {# #limbus delibery #}
+                    <span class="fw-bold" style="color: var(--blaze-orange);"> {# #limbus delibery #}
+                        <i class="bi bi-truck me-1"></i> Datos para Entrega a Domicilio (Delivery) {# #limbus delibery #}
+                    </span> {# #limbus delibery #}
+                </div> {# #limbus delibery #}
+                <div class="col-md-5"> {# #limbus delibery #}
+                    <label class="form-label">{{ form.direccion.label }} *</label> {# #limbus delibery #}
+                    {{ form.direccion }} {# #limbus delibery #}
+                    {% if form.direccion.errors %}<div class="text-danger small">{{ form.direccion.errors }}</div>{% endif %} {# #limbus delibery #}
+                </div> {# #limbus delibery #}
+                <div class="col-md-3"> {# #limbus delibery #}
+                    <label class="form-label">{{ form.telefono_cliente.label }}</label> {# #limbus delibery #}
+                    {{ form.telefono_cliente }} {# #limbus delibery #}
+                    {% if form.telefono_cliente.errors %}<div class="text-danger small">{{ form.telefono_cliente.errors }}</div>{% endif %} {# #limbus delibery #}
+                </div> {# #limbus delibery #}
+                <div class="col-md-4"> {# #limbus delibery #}
+                    <label class="form-label">{{ form.referencia.label }}</label> {# #limbus delibery #}
+                    {{ form.referencia }} {# #limbus delibery #}
+                    {% if form.referencia.errors %}<div class="text-danger small">{{ form.referencia.errors }}</div>{% endif %} {# #limbus delibery #}
+                </div> {# #limbus delibery #}
+            </div> {# #limbus delibery #}
         </div>
     </div>
 
@@ -218,11 +241,7 @@
     </tbody>
 </table>
 
-
-
 <script>
-
-
 function parseFloatSafe(v){
   v = String(v ?? '').replace(',', '.');
   var n = parseFloat(v);
@@ -353,5 +372,33 @@ document.getElementById('pedido-form').addEventListener('submit', function(){
 
   mg.TOTAL_FORMS.value = filas.length;
 });
+
+function actualizarCamposTipo() { // #limbus delibery
+  const tipoSelect = document.getElementById('id_tipo') || document.querySelector('[name="tipo"]'); // #limbus delibery
+  const seccionDelivery = document.getElementById('seccion-delivery'); // #limbus delibery
+  const campoMesa = document.getElementById('campo-mesa'); // #limbus delibery
+  const mesaInput = document.getElementById('id_mesa') || document.querySelector('[name="mesa"]'); // #limbus delibery
+  if (!tipoSelect || !seccionDelivery) return; // #limbus delibery
+
+  const tipo = tipoSelect.value; // #limbus delibery
+  if (tipo === 'DELIVERY') { // #limbus delibery
+    seccionDelivery.style.display = 'flex'; // #limbus delibery
+    if (campoMesa) campoMesa.style.display = 'none'; // #limbus delibery
+    if (mesaInput) mesaInput.value = ''; // #limbus delibery
+  } else if (tipo === 'LLEVAR') { // #limbus delibery
+    seccionDelivery.style.display = 'none'; // #limbus delibery
+    if (campoMesa) campoMesa.style.display = 'none'; // #limbus delibery
+    if (mesaInput) mesaInput.value = ''; // #limbus delibery
+  } else { // #limbus delibery
+    seccionDelivery.style.display = 'none'; // #limbus delibery
+    if (campoMesa) campoMesa.style.display = 'block'; // #limbus delibery
+  } // #limbus delibery
+} // #limbus delibery
+
+const selectTipoDelivery = document.getElementById('id_tipo') || document.querySelector('[name="tipo"]'); // #limbus delibery
+if (selectTipoDelivery) { // #limbus delibery
+  selectTipoDelivery.addEventListener('change', actualizarCamposTipo); // #limbus delibery
+  actualizarCamposTipo(); // #limbus delibery
+} // #limbus delibery
 </script>
 {% endblock %}

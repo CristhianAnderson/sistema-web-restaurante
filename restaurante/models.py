@@ -1,5 +1,7 @@
 from django.db import models
+from django.conf import settings  # delivery
 from django.utils.translation import gettext_lazy as _
+
 
 class Categoria(models.Model):
     nombre = models.CharField(max_length=100, unique=True)
@@ -11,6 +13,7 @@ class Categoria(models.Model):
 
     def __str__(self):
         return self.nombre
+
 
 class Producto(models.Model):
     nombre = models.CharField(max_length=150)
@@ -31,6 +34,7 @@ class Pedido(models.Model):
     class TipoPedido(models.TextChoices):
         MESA = "MESA", _("En mesa")
         LLEVAR = "LLEVAR", _("Para llevar")
+        DELIVERY = "DELIVERY", _("Delivery")  # delivery
 
     class Estado(models.TextChoices):
         PENDIENTE = "PENDIENTE", _("Pendiente")
@@ -56,7 +60,6 @@ class Pedido(models.Model):
         verbose_name = _("Pedido")
         verbose_name_plural = _("Pedidos")
 
-    
     def __str__(self):
         fecha_str = self.fecha.strftime('%Y-%m-%d %H:%M') if getattr(self, 'fecha', None) else 'sin fecha'
         return f"Pedido #{self.id if getattr(self, 'id', None) else 'sin id'} - {fecha_str}"
@@ -64,6 +67,7 @@ class Pedido(models.Model):
     @property
     def total(self):
         return sum(det.subtotal for det in self.detalles.all())
+
 
 class DetallePedido(models.Model):
     pedido = models.ForeignKey(Pedido, on_delete=models.CASCADE, related_name="detalles")
@@ -102,3 +106,59 @@ class Pago(models.Model):
 
     def __str__(self):
         return f'Pago #{self.pk} - Pedido #{self.pedido_id}'
+
+
+# delivery
+class EntregaDelivery(models.Model):
+    class EstadoEntrega(models.TextChoices):
+        PENDIENTE = "PENDIENTE", _("Pendiente de reparto")
+        EN_CAMINO = "EN_CAMINO", _("En camino")
+        ENTREGADO = "ENTREGADO", _("Entregado")
+        CANCELADO = "CANCELADO", _("Cancelado")
+
+    pedido = models.OneToOneField(
+        Pedido,
+        on_delete=models.CASCADE,
+        related_name="entrega",
+    )
+    repartidor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="entregas",
+    )
+    direccion = models.CharField(max_length=255)
+    referencia = models.CharField(max_length=255, blank=True, null=True)
+    telefono_cliente = models.CharField(max_length=30, blank=True, null=True)
+    estado_entrega = models.CharField(
+        max_length=20,
+        choices=EstadoEntrega.choices,
+        default=EstadoEntrega.PENDIENTE,
+    )
+    hora_salida = models.DateTimeField(blank=True, null=True)
+    hora_entrega = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        verbose_name = _("Entrega Delivery")
+        verbose_name_plural = _("Entregas Delivery")
+
+    def __str__(self):
+        return f"Entrega Pedido #{self.pedido_id} - {self.get_estado_entrega_display()}"
+
+
+# SDGS-51: registro independiente de ventas; una venta por pedido.
+class Venta(models.Model):
+    pedido = models.OneToOneField(Pedido, on_delete=models.PROTECT, related_name='venta')
+    fecha_venta = models.DateTimeField(auto_now_add=True)
+    total = models.DecimalField(max_digits=10, decimal_places=2)
+
+    class Meta:
+        verbose_name = _('Venta')
+        verbose_name_plural = _('Ventas')
+        constraints = [
+            models.CheckConstraint(condition=models.Q(total__gt=0), name='venta_total_positivo'),
+        ]
+
+    def __str__(self):
+        return f'Venta #{self.pk} - Pedido #{self.pedido_id}'

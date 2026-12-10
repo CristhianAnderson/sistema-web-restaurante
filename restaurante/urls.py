@@ -1,6 +1,7 @@
 from django.urls import path
 from . import views
 from .pagos import registrar_pago
+from .ventas import registrar_pago_venta
 from django.conf import settings
 from django.conf.urls.static import static
 
@@ -30,6 +31,7 @@ urlpatterns = [
     path('<int:pk>/', views.detalle_pedido, name='detalle_pedido'),
     # SDGS-38: Registro de pago desde el detalle del pedido.
     path('pedidos/<int:pk>/pago/', registrar_pago, name='registrar_pago'),
+    path('pedidos/<int:pk>/venta/', registrar_pago_venta, name='registrar_pago_venta'),
     path('pedidos/<int:pk>/cambiar_estado/', views.cambiar_estado_pedido, name='cambiar_estado_pedido'),
     path('pedido/<int:pk>/ticket-pdf/', views.exportar_ticket_pdf, name='exportar_ticket_pdf'),
 ]+ static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
