@@ -1,133 +1,60 @@
 {% extends "base.html" %}
 {% block content %}
-
 <style>
-    .title-accent {
-        color: var(--mirage);
-        border-left: 5px solid var(--blaze-orange);
-        padding-left: 15px;
-        font-weight: 700;
-    }
-
-    .btn-orange {
-        background-color: var(--blaze-orange);
-        color: white;
-        border: none;
-        transition: 0.3s;
-    }
-
-    .btn-orange:hover {
-        background-color: #e04a00;
-        color: white;
-    }
-
-    .btn-sea {
-        background-color: var(--deep-sea-green);
-        color: white;
-        border: none;
-    }
-
-    .btn-sea:hover {
-        background-color: #053a3e;
-        color: white;
-    }
-
-    .custom-table thead {
-        background-color: var(--mirage);
-        color: white;
-    }
-
-    .table-container {
-        border-radius: 10px;
-        overflow: hidden;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-    }
-
-    .price-badge {
-        font-weight: 700;
-        color: var(--deep-sea-green);
-    }
-
-    .badge-active {
-        background-color: rgba(25, 135, 84, 0.1);
-        color: #198754;
-        border: 1px solid #198754;
-    }
-
-    .badge-inactive {
-        background-color: rgba(108, 117, 125, 0.1);
-        color: #6c757d;
-        border: 1px solid #6c757d;
-    }
+    .product-title { color: var(--mirage); border-left: 5px solid var(--blaze-orange); padding-left: 15px; font-weight: 700; }
+    .product-stat { border: 1px solid #dfe4e6; border-radius: 10px; padding: 18px; display: flex; align-items: center; gap: 15px; height: 100%; }
+    .product-stat i { font-size: 1.8rem; color: var(--deep-sea-green); }
+    .product-stat strong { display: block; font-size: 1.65rem; line-height: 1.2; color: var(--mirage); }
+    .product-stat small { color: #60686d; }
+    .product-filter { background: #f5f6f7; border-radius: 10px; padding: 16px; }
+    .product-tab { border: 1px solid #d9dfe1; border-radius: 8px; color: var(--mirage); background: white; }
+    .product-tab.selected { background: var(--deep-sea-green); border-color: var(--deep-sea-green); color: white; }
+    .product-table { border: 1px solid #e2e6e8; border-radius: 10px; overflow: hidden; }
+    .product-table thead th { background: #f0f3f4; white-space: nowrap; color: var(--mirage); }
+    .product-price { font-weight: 700; color: var(--deep-sea-green); white-space: nowrap; }
+    .product-table td { vertical-align: middle; }
 </style>
-
-<div class="row align-items-center mb-4">
-    <div class="col-md-6">
-        <h1 class="title-accent m-0">Catálogo de Productos</h1>
+<section aria-labelledby="product-title">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h1 id="product-title" class="product-title mb-2">Consulta de productos</h1>
+            <p class="text-muted mb-0">La disponibilidad del producto se controla manualmente según la información de cocina.</p>
+        </div>
+        <a href="{% url 'crear_producto' %}" class="btn btn-orange shadow-sm"><i class="bi bi-plus-lg me-1"></i> Nuevo Producto</a>
     </div>
-    <div class="col-md-6 text-md-end mt-3 mt-md-0">
-       
-        <a href="{% url 'crear_producto' %}" class="btn btn-orange px-4 shadow-sm">
-            <i class="bi bi-plus-lg"></i> Nuevo Producto
-        </a>
+    {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags|default:'info' }}{% endif %}" role="status">{{ message }}</div>
+    {% endfor %}
+    <div class="row g-3 mb-4" aria-label="Resumen general de productos">
+        <div class="col-12 col-md-4"><div class="product-stat"><i class="bi bi-boxes" aria-hidden="true"></i><div><small>Total de productos</small><strong>{{ resumen.total }}</strong></div></div></div>
+        <div class="col-12 col-md-4"><div class="product-stat"><i class="bi bi-check-circle text-success" aria-hidden="true"></i><div><small>Productos activos</small><strong>{{ resumen.disponibles }}</strong></div></div></div>
+        <div class="col-12 col-md-4"><div class="product-stat"><i class="bi bi-x-circle text-secondary" aria-hidden="true"></i><div><small>Productos inactivos</small><strong>{{ resumen.no_disponibles }}</strong></div></div></div>
     </div>
-</div>
-
-<div class="table-responsive table-container">
-    <table class="table table-hover align-middle bg-white mb-0">
-        <thead>
-            <tr>
-                <th class="ps-4">ID</th>
-                <th>Producto</th>
-                <th>Categoría</th>
-                <th>Precio</th>
-                <th class="text-center">Estado</th>
-                <th class="text-end pe-4">Acciones</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for prod in productos %}
-            <tr>
-                <td class="ps-4 text-muted">#{{ prod.id }}</td>
-                <td>
-                    <span class="fw-bold text-dark">{{ prod.nombre }}</span>
-                </td>
-                <td>
-                    <span class="badge bg-light text-dark border">{{ prod.categoria.nombre }}</span>
-                </td>
-                <td>
-                    <span class="price-badge">{{ prod.precio }} Bs.</span>
-                </td>
-                <td class="text-center">
-                    {% if prod.activo %}
-                        <span class="badge badge-active rounded-pill px-3">Activo</span>
-                    {% else %}
-                        <span class="badge badge-inactive rounded-pill px-3">Inactivo</span>
-                    {% endif %}
-                </td>
-                <td class="text-end pe-4">
-                    <div class="btn-group shadow-sm">
-                        <a href="{% url 'editar_producto' prod.pk %}" class="btn btn-sm btn-dark" title="Editar">
-                            <i class="bi bi-pencil"></i>
-                        </a>
-                        <a href="{% url 'eliminar_producto' prod.pk %}" class="btn btn-sm btn-danger" title="Eliminar">
-                            <i class="bi bi-trash"></i>
-                        </a>
-                    </div>
-                </td>
-            </tr>
-            {% empty %}
-            <tr>
-                <td colspan="6" class="text-center py-5">
-                    <i class="bi bi-box-seam fs-1 d-block text-muted mb-2"></i>
-                    <p class="text-muted">Aún no tienes productos registrados.</p>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
-
-<br><br>
-
+    <div class="product-filter mb-4">
+        <form method="get" action="{% url 'lista_productos' %}" class="row g-3 align-items-end" role="search">
+            <div class="col-md"><label for="buscar-productos" class="form-label fw-semibold">Buscar productos</label><div class="input-group"><span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span><input id="buscar-productos" class="form-control" type="search" name="q" value="{{ busqueda }}" maxlength="100" placeholder="Buscar productos" autocomplete="off"></div></div>
+            <div class="col-md"><label for="categoria-productos" class="form-label fw-semibold">Categoría</label><select id="categoria-productos" name="categoria" class="form-select"><option value="" {% if not categoria_id %}selected{% endif %}>Todas las categorías</option>{% for cat in categorias %}<option value="{{ cat.pk }}" {% if categoria_id == cat.pk|stringformat:'s' %}selected{% endif %}>{{ cat.nombre }}</option>{% endfor %}</select></div>
+            <div class="col-md-auto d-flex gap-2"><button type="submit" class="btn btn-dark"><i class="bi bi-search" aria-hidden="true"></i> Buscar</button><a href="{% url 'lista_productos' %}" class="btn btn-outline-secondary">Limpiar</a></div>
+        </form>
+        <nav class="d-flex flex-wrap gap-2 mt-3" aria-label="Filtrar por categoría">
+            {% for cat in enlaces_categorias %}<a class="btn btn-sm product-tab {% if cat.seleccionada %}selected{% endif %}" href="{{ cat.url }}" {% if cat.seleccionada %}aria-current="page"{% endif %}>{{ cat.nombre }}</a>{% endfor %}
+        </nav>
+    </div>
+    <div class="product-table"><div class="table-responsive">
+        <table class="table table-hover align-middle bg-white mb-0">
+            <thead><tr><th class="ps-3">ID</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Estado</th><th>Disponibilidad</th><th class="text-end pe-3">Acciones</th></tr></thead>
+            <tbody>
+                {% for prod in productos %}
+                <tr>
+                    <td class="ps-3 text-muted">#{{ prod.id }}</td><td class="fw-semibold">{{ prod.nombre }}</td><td><span class="badge bg-light text-dark border">{{ prod.categoria.nombre }}</span></td><td class="product-price">{{ prod.precio }} Bs.</td>
+                    <td>{% if prod.activo %}<span class="badge badge-active rounded-pill text-bg-success">Activo</span>{% else %}<span class="badge badge-inactive rounded-pill text-bg-secondary">Inactivo</span>{% endif %}</td>
+                    <td>{% if prod.activo %}<span class="text-success"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>Disponible</span>{% else %}<span class="text-secondary"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>No disponible</span>{% endif %}</td>
+                    <td class="text-end pe-3"><div class="btn-group shadow-sm"><a href="{% url 'editar_producto' prod.pk %}" class="btn btn-sm btn-dark" title="Editar" aria-label="Editar {{ prod.nombre }}"><i class="bi bi-pencil" aria-hidden="true"></i></a><a href="{% url 'eliminar_producto' prod.pk %}" class="btn btn-sm btn-danger" title="Eliminar" aria-label="Eliminar {{ prod.nombre }}"><i class="bi bi-trash" aria-hidden="true"></i></a></div></td>
+                </tr>
+                {% empty %}<tr><td colspan="7" class="text-center py-5"><i class="bi bi-box-seam fs-1 d-block text-muted mb-2" aria-hidden="true"></i>{% if resumen.total %}<p class="text-muted">No se encontraron productos con los filtros seleccionados.</p><a href="{% url 'lista_productos' %}" class="btn btn-outline-secondary btn-sm">Limpiar filtros</a>{% else %}<p class="text-muted">Aún no tienes productos registrados.</p>{% endif %}</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div></div>
+    <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle me-1" aria-hidden="true"></i> Cambia el estado Activo desde Editar producto, según la información de cocina.</p>
+</section>
 {% endblock %}

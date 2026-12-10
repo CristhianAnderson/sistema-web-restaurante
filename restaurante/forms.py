@@ -25,6 +25,12 @@ class ProductoForm(forms.ModelForm):
             'activo': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
 
+    def clean_precio(self):
+        precio = self.cleaned_data['precio']
+        if precio < 0:
+            raise ValidationError('El precio no puede ser negativo.')
+        return precio
+
 class PedidoForm(forms.ModelForm):
     direccion = forms.CharField(  # #limbus delibery
         required=False,  # #limbus delibery
